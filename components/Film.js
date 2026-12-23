@@ -1,0 +1,100 @@
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
+
+const loaded = new Map(); // one request per film per visit
+
+function fetchFilm(id) {
+  if (!loaded.has(id)) {
+    const request = fetch(`/api/film/${id}`).then((r) => (r.ok ? r.json() : Promise.reject()));
+    request.catch(() => loaded.delete(id));
+    loaded.set(id, request);
+  }
+  return loaded.get(id);
+}
+
+/** Loads a film's poster and scores once it is close to the screen. */
+export function useFilm(id) {
+  const ref = useRef(null);
+  const [info, setInfo] = useState(null);
+  useEffect(() => {
+    let live = true;
+    const seen = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      seen.disconnect();
+      fetchFilm(id).then((d) => live && setInfo(d), () => live && setInfo({ found: false, failed: true }));
+    }, { rootMargin: '300px' });
+    seen.observe(ref.current);
+    return () => { live = false; seen.disconnect(); };
+  }, [id]);
+  return [ref, info];
+}
+
+export function Poster({ title, info, small }) {
+  return (
+    <div className={small ? 'poster sm' : 'poster'}>
+      {info?.poster
+        ? <Image src={`https://image.tmdb.org/t/p/w342${info.poster}`} alt={`${title} poster`} fill sizes={small ? '48px' : '96px'} />
+        : <span aria-hidden="true">{small ? title.charAt(0) : title}</span>}
+    </div>
+  );
+}
+
+const votes = (n) => `${n.toLocaleString('en-IN')} ${n === 1 ? 'vote' : 'votes'}`;
+
+export function Scores({ info, upcoming, short }) {
+  if (!info || info.failed || info.setup) return null;
+  const list = [info.imdb && ['IMDb', info.imdb], info.tmdb && ['TMDB', info.tmdb]].filter(Boolean);
+  if (upcoming && !list.length) return null;
+  if (!list.length) return short ? null : <p className="score">Not rated yet</p>;
+  return (
+    <p className="score">
+      {(short ? list.slice(0, 1) : list).map(([name, s]) => (
+        <span key={name}><b>{s.score.toFixed(1)}</b> {name}{short ? '' : ` (${votes(s.votes)})`}</span>
+      ))}
+    </p>
+  );
+}
+
+const kindLabel = { show: 'Show', unclear: 'Format not confirmed' };
+
+export function FilmRow({ film, today, saved, watched, onSave, onWatch, note }) {
+  const [ref, info] = useFilm(film.id);
+  const trailer = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${film.title} trailer ${film.lang[0]}`)}`;
+  const imdb = info?.imdbId ? `https://www.imdb.com/title/${info.imdbId}/` : `https://www.imdb.com/find/?q=${encodeURIComponent(film.title)}`;
+  const notes = [note, film.note].filter(Boolean).join('. ');
+  return (
+    <li ref={ref} className={watched ? 'film seen' : 'film'}>
+      <Poster title={film.title} info={info} />
+      <div>
+        <div className="t">{film.title}</div>
+        <Scores info={info} upcoming={film.date > today} />
+        <p>{[kindLabel[film.kind], film.genre, film.lang.join(', ')].filter(Boolean).join(' · ')}</p>
+        {film.cast && <p>{film.cast}</p>}
+        {notes && <p className="n">{notes}</p>}
+        <div className="links">
+          <a href={trailer} target="_blank" rel="noopener">Find trailer</a>
+          <a href={imdb} target="_blank" rel="noopener">IMDb</a>
+        </div>
+        <div className="btns">
+          <button className="save" type="button" aria-label={`Save ${film.title}`} aria-pressed={saved} onClick={() => onSave(film.id)}>{saved ? 'Saved' : 'Save'}</button>
+          {film.date <= today && <button className="save" type="button" aria-label={`Watched ${film.title}`} aria-pressed={watched} onClick={() => onWatch(film.id)}>Watched</button>}
+        </div>
+      </div>
+    </li>
+  );
+}
+
+export function MiniFilm({ film, saved, watched, onOpen }) {
+  const [ref, info] = useFilm(film.id);
+  return (
+    <button ref={ref} type="button" className={watched ? 'mini done' : 'mini'} onClick={() => onOpen(film.id)}>
+      <Poster title={film.title} info={info} small />
+      <span>
+        <b>{film.title}</b>
+        <span><i>{film.where}</i> · {[film.kind === 'show' && 'Show', film.lang.join(', '), saved && 'Saved'].filter(Boolean).join(' · ')}</span>
+        <Scores info={info} short upcoming />
+      </span>
+    </button>
+  );
+}
