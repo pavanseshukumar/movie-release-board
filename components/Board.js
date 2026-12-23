@@ -156,7 +156,7 @@ export default function Board({ films }) {
   const bar = {
     week: {
       title: `${fmt(week, week.slice(0, 7) === weekEnd.slice(0, 7) ? { day: 'numeric' } : week.slice(0, 4) === weekEnd.slice(0, 4) ? dm : dmy)} – ${fmt(weekEnd, dmy)}`,
-      note: `${weekName}${inCinemas} in theatres, ${weekFilms.length - inCinemas} on OTT`,
+      note: weekName + [from !== '*' && `${inCinemas} in theatres`, from !== THEATRES && `${weekFilms.length - inCinemas} on OTT`].filter(Boolean).join(', '),
       prev: week > monday(firstDate) && (() => goDay(addDays(week, -7))), next: week < monday(lastDate) && (() => goDay(addDays(week, 7))), now: week === thisWeek, back: 'Go to this week', unit: 'week',
     },
     cal: {
@@ -165,9 +165,12 @@ export default function Board({ films }) {
     },
   }[view];
 
-  const top = !wide && (<>
-    <Switch label="View" className="view" options={VIEWS} value={view} onChange={changeView} />
-    <div className="w" id="wk">
+  const top = (<>
+    <div className="w tops">
+      {!wide && <Switch label="View" options={VIEWS} value={view} onChange={changeView} />}
+      <Switch label="OTT or theatres" options={[['', 'All'], ['*', 'OTT'], [THEATRES, 'Theatres']]} value={from} onChange={(where) => setFilter({ ...filter, where })} />
+    </div>
+    {!wide && <div className="w" id="wk">
       <button type="button" aria-label={`Previous ${bar.unit}`} disabled={!bar.prev} onClick={bar.prev || undefined}>‹</button>
       <div>
         <button type="button" id="when" aria-haspopup="dialog" onClick={() => setSheet({ pick: 'month' })}>{bar.title}</button>
@@ -175,13 +178,12 @@ export default function Board({ films }) {
         {!bar.now && <button type="button" id="now" onClick={() => goDay(today)}>{bar.back}</button>}
       </div>
       <button type="button" aria-label={`Next ${bar.unit}`} disabled={!bar.next} onClick={bar.next || undefined}>›</button>
-    </div>
+    </div>}
   </>);
 
   return (
     <Shell top={top}>
       <form id="f" onSubmit={(e) => e.preventDefault()}>
-        <Switch label="OTT or theatres" className="from" options={[['', 'All'], ['*', 'OTT'], [THEATRES, 'Theatres']]} value={from} onChange={(where) => setFilter({ ...filter, where })} />
         <input id="q" type="search" placeholder="Search film or actor" aria-label="Search film or actor" value={query} onChange={(e) => setQuery(e.target.value)} />
         <button className={app ? 'pick on' : 'pick'} type="button" aria-haspopup="dialog" onClick={() => setSheet({ pick: 'where' })}><span>{app || 'OTT app'}</span></button>
         <button className={filter.lang ? 'pick on' : 'pick'} type="button" aria-haspopup="dialog" onClick={() => setSheet({ pick: 'lang' })}><span>{filter.lang || 'Any language'}</span></button>
