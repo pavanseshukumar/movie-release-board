@@ -102,3 +102,4 @@ footer a.in{display:inline;padding:0}
 .poster.sm span{font-size:20px!important}
 /* The film pop-up has no platform column, so it must not use the two-column day layout */
 #det.pl{display:block;border:0}
+.mini p.score{gap:4px 10px;font-size:14px}.mini .score b{font-size:14px}
