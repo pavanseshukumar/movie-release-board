@@ -100,3 +100,6 @@ footer a.in{display:inline;padding:0}
 #wk #when{width:auto;height:auto;min-height:44px;border-radius:8px;background:none;padding:0 8px;font:700 clamp(21px,5.6vw,26px)/1.2 Antonio,Impact,sans-serif}
 #when::after{content:"";display:inline-block;width:8px;height:8px;margin:0 0 5px 10px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}
 #opts h3{grid-column:1/-1;font-size:18px;padding-top:8px}
+.genres{display:flex!important;flex-wrap:wrap;gap:4px 6px;margin:6px 0 4px}
+.genres em{font:500 13px/1.3 Barlow,sans-serif;padding:3px 10px;border:1px solid var(--soft);border-radius:12px;color:var(--ink)}
+.lb{font-weight:600;color:var(--ink)}

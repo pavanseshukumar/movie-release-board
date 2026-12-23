@@ -11,7 +11,7 @@ function fakeSites(omdb) {
   globalThis.fetch = async (url) => {
     if (url.hostname === 'www.omdbapi.com') return omdb();
     if (url.pathname.includes('/search/')) return reply({ results: [{ id: 7, title: 'King', original_language: 'hi', release_date: '2026-12-24' }] });
-    return reply({ poster_path: '/p.jpg', vote_average: 7, vote_count: 10, imdb_id: 'tt1' });
+    return reply({ poster_path: '/p.jpg', vote_average: 7, vote_count: 10, genres: [{ id: 1, name: 'Action' }], imdb_id: 'tt1' });
   };
 }
 
@@ -25,6 +25,7 @@ test('leaves out scores a film does not have', async () => {
   fakeSites(() => reply({ imdbRating: 'N/A', imdbVotes: 'N/A', Ratings: [] }));
   const r = await lookUp(film);
   assert.deepEqual([r.imdb, r.tomatoes, r.metacritic, r.tmdb.score], [null, null, null, 7]);
+  assert.deepEqual(r.genres, ['Action']);
 });
 test('still shows the poster when OMDb is down', async () => {
   fakeSites(() => reply({}, 500));

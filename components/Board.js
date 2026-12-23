@@ -4,7 +4,7 @@ import { THEATRES, LONG, addDays, fmt, iso, matches, monday, parse } from '@/lib
 import { FilmRow, MiniFilm } from './Film';
 
 const KEY = 'movie-board';
-const VIEWS = [['day', 'Day'], ['week', 'Week'], ['cal', 'Calendar']];
+const VIEWS = [['week', 'Week'], ['cal', 'Month']];
 const uniq = (list) => [...new Set(list)];
 const toggled = (set, id) => { const next = new Set(set); if (!next.delete(id)) next.add(id); return next; };
 
@@ -19,7 +19,7 @@ function Switch({ label, options, value, onChange, className = '' }) {
 export default function Board({ films }) {
   // Dates and saved marks belong to the visitor, so the board draws once the browser is ready.
   const [today, setToday] = useState('');
-  const [view, setView] = useState('day');
+  const [view, setView] = useState('week');
   const [start, setStart] = useState('');
   const [month, setMonth] = useState('');
   const [week, setWeek] = useState('');
@@ -61,13 +61,13 @@ export default function Board({ films }) {
   const rowProps = (f) => ({ film: f, today, saved: saved.has(f.id), watched: watched.has(f.id),
     onSave: (id) => setSaved((s) => toggled(s, id)), onWatch: (id) => setWatched((s) => toggled(s, id)) });
 
-  const groups = (list, note) => uniq(list.map((f) => f.where)).map((where) => (
+  const groups = (list) => uniq(list.map((f) => f.where)).map((where) => (
     <div className="pl" key={where}><h3>{where}</h3>
-      <ul>{list.filter((f) => f.where === where).map((f) => <FilmRow key={f.id} {...rowProps(f)} note={note?.(f)} />)}</ul>
+      <ul>{list.filter((f) => f.where === where).map((f) => <FilmRow key={f.id} {...rowProps(f)} />)}</ul>
     </div>));
-  const daySection = (d, title) => (
+  const daySection = (d) => (
     <section className="day" key={d}>
-      <h2>{typeof title === 'string' ? title : <>{fmt(d, wide ? { ...LONG, year: 'numeric' } : LONG)}<span>{d === today ? 'New today' : d === addDays(today, 1) ? 'Tomorrow' : ''}</span></>}</h2>
+      <h2>{fmt(d, wide ? { ...LONG, year: 'numeric' } : LONG)}<span>{d === today ? 'New today' : d === addDays(today, 1) ? 'Tomorrow' : ''}</span></h2>
       {on(d).length ? groups(on(d)) : <p className="msg">Nothing listed for this day with these filters.</p>}
     </section>);
 
@@ -81,17 +81,7 @@ export default function Board({ films }) {
 
   function results() {
     if (!hits.length) return <p className="msg">{onlyMine && !saved.size ? 'Your list is empty. Tap Save on a film to add it.' : 'No matches with these filters.'}</p>;
-    return Object.keys(byDay).sort().reverse().map((d) => daySection(d));
-  }
-  function dayView() {
-    const recent = hits.filter((f) => f.date < today && f.date >= addDays(today, -7) && !watched.has(f.id))
-      .sort((a, b) => b.date.localeCompare(a.date));
-    if (start !== today) return daySection(start, 'Releases');
-    const list = days.filter((d) => d >= today).map((d) => daySection(d, d === today ? 'New today' : undefined));
-    if (recent.length) list.splice(1, 0,
-      <section className="day" key="recent"><h2>Also new this week<span>Out in the past 7 days</span></h2>
-        {groups(recent, (f) => `Out since ${fmt(f.date, { weekday: 'short', day: 'numeric', month: 'short' })}`)}</section>);
-    return list;
+    return Object.keys(byDay).sort().reverse().map(daySection);
   }
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(week, i));
   function weekView() {
@@ -161,13 +151,9 @@ export default function Board({ films }) {
 
   // One date bar for every view: what is showing, arrows to move, and a tap on the date to pick a month.
   const dm = { day: 'numeric', month: 'short' }, dmy = { ...dm, year: 'numeric' };
-  const before = days.filter((d) => d < start), after = days.filter((d) => d > start), at = months.indexOf(month);
+  const at = months.indexOf(month);
   const plural = (n) => `${n} ${n === 1 ? 'release' : 'releases'}`;
   const bar = {
-    day: {
-      title: fmt(start, { weekday: 'short', ...dmy }), note: `${start === today ? 'Today: ' : ''}${plural(on(start).length)}`,
-      prev: before.length && (() => goDay(before.at(-1))), next: after.length && (() => goDay(after[0])), now: start === today, back: 'Go to today', unit: 'day with releases',
-    },
     week: {
       title: `${fmt(week, week.slice(0, 7) === weekEnd.slice(0, 7) ? { day: 'numeric' } : week.slice(0, 4) === weekEnd.slice(0, 4) ? dm : dmy)} – ${fmt(weekEnd, dmy)}`,
       note: `${weekName}${inCinemas} in theatres, ${weekFilms.length - inCinemas} on OTT`,
@@ -202,7 +188,7 @@ export default function Board({ films }) {
         <Switch label="Type" options={[['movie', 'Movies'], ['', '+Shows', 'Movies and shows']]} value={filter.kind} onChange={(kind) => setFilter({ ...filter, kind })} />
         <button id="mine" type="button" aria-pressed={onlyMine} onClick={() => setOnlyMine(!onlyMine)}>My list</button>
       </form>
-      <div>{wide ? results() : view === 'week' ? weekView() : view === 'cal' ? calendarView() : dayView()}</div>
+      <div>{wide ? results() : view === 'week' ? weekView() : calendarView()}</div>
       <dialog ref={dialog} aria-labelledby="st" onClose={() => setSheet(null)} onClick={(e) => e.target === dialog.current && setSheet(null)}>
         {sheet && <><div id="sh"><h2 id="st">{sheetTitle}</h2><button type="button" onClick={() => setSheet(null)}>Close</button></div>{sheetContent}</>}
       </dialog>
@@ -212,7 +198,7 @@ export default function Board({ films }) {
 
 function Shell({ top, children }) {
   return (<>
-    <header className="w"><h1>Movie release board</h1><p>What's new to watch in India today, and where to find it.</p></header>
+    <header className="w"><h1>Movie release board</h1><p>What's new to watch in India this week, and where to find it.</p></header>
     {top}
     <div className="bulbs" />
     <main><div className="w">{children}</div></main>

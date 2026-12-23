@@ -61,22 +61,28 @@ export function Scores({ info, upcoming, short }) {
   );
 }
 
+/** Genre pills. Listings without a genre use the ones TMDB has. */
+function Genres({ film, info }) {
+  const list = film.genre ? [film.genre] : (info?.genres || []);
+  return list.length > 0 && <span className="genres">{list.map((g) => <em key={g}>{g}</em>)}</span>;
+}
+
 const kindLabel = { show: 'Show', unclear: 'Format not confirmed' };
 
-export function FilmRow({ film, today, saved, watched, onSave, onWatch, note }) {
+export function FilmRow({ film, today, saved, watched, onSave, onWatch }) {
   const [ref, info] = useFilm(film.id);
   const trailer = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${film.title} trailer ${film.lang[0]}`)}`;
   const imdb = info?.imdbId ? `https://www.imdb.com/title/${info.imdbId}/` : `https://www.imdb.com/find/?q=${encodeURIComponent(film.title)}`;
-  const notes = [note, film.note].filter(Boolean).join('. ');
   return (
     <li ref={ref} className={watched ? 'film seen' : 'film'}>
       <Poster title={film.title} info={info} />
       <div>
         <div className="t">{film.title}</div>
         <Scores info={info} upcoming={film.date > today} />
-        <p>{[kindLabel[film.kind], film.genre, film.lang.join(', ')].filter(Boolean).join(' · ')}</p>
-        {film.cast && <p>{film.cast}</p>}
-        {notes && <p className="n">{notes}</p>}
+        <Genres film={film} info={info} />
+        <p>{[kindLabel[film.kind], film.lang.join(', ')].filter(Boolean).join(' · ')}</p>
+        {film.cast && <p><b className="lb">Cast:</b> {film.cast}</p>}
+        {film.note && <p className="n">{film.note}</p>}
         <div className="links">
           <a href={trailer} target="_blank" rel="noopener">Find trailer</a>
           <a href={imdb} target="_blank" rel="noopener">IMDb</a>
@@ -98,6 +104,7 @@ export function MiniFilm({ film, saved, watched, onOpen }) {
       <span>
         <b>{film.title}</b>
         <span><i>{film.where}</i> · {[film.kind === 'show' && 'Show', film.lang.join(', '), saved && 'Saved'].filter(Boolean).join(' · ')}</span>
+        <Genres film={film} info={info} />
         <Scores info={info} short upcoming />
       </span>
     </button>
