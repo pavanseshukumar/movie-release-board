@@ -13,7 +13,10 @@ export async function GET(_request, { params }) {
   if (!film) return Response.json({ error: 'Unknown film' }, { status: 404, headers: none });
   if (!process.env.TMDB_API_KEY) return Response.json({ found: false, setup: true }, { headers: none });
   try {
-    return Response.json(await lookUp(film, overrides[id]), {
+    const result = await lookUp(film, overrides[id]);
+    // Without the OMDb scores, keep the answer for only a minute so they appear soon after they work.
+    if (result.partial) return Response.json(result, { headers: { 'Cache-Control': 'public, max-age=60' } });
+    return Response.json(result, {
       headers: {
         'Cache-Control': 'public, max-age=3600',
         'Netlify-CDN-Cache-Control': 'public, durable, max-age=86400, stale-while-revalidate=604800',

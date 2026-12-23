@@ -28,5 +28,6 @@ test('leaves out scores a film does not have', async () => {
 });
 test('still shows the poster when OMDb is down', async () => {
   fakeSites(() => reply({}, 500));
-  assert.equal((await lookUp(film)).poster, '/p.jpg');
+  const r = await lookUp(film);
+  assert.deepEqual([r.poster, r.partial], ['/p.jpg', true]);
 });
