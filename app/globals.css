@@ -16,14 +16,6 @@ header p{margin:8px 0 0;max-width:56ch}
 #wk div{text-align:center}#wk b{display:block;font:700 24px/1.2 Antonio,Impact,sans-serif}#wk small{font-size:15px}
 #wk button{flex:none;width:48px;height:48px;border:0;border-radius:50%;background:var(--deep);font-size:26px;line-height:1;cursor:pointer}#wk button:disabled{opacity:.35;cursor:default}
 #wk #now{width:auto;height:auto;min-height:44px;font-size:15px;background:none;text-decoration:underline;padding:0 8px}
-#months{display:flex;gap:4px;overflow-x:auto;padding:4px 16px 8px;max-width:1120px;margin:auto}
-#months button{flex:none;border:0;border-radius:22px;padding:0 16px;background:none;color:#fff;cursor:pointer}
-#months [aria-pressed=true]{background:#fff;color:#8a0c1f}
-#days{display:flex;gap:8px;overflow-x:auto;padding:4px 16px 16px;max-width:1120px;margin:auto;scroll-snap-type:x proximity;scroll-padding-inline:16px}
-#days button{flex:none;width:68px;padding:8px 4px;border:0;border-radius:6px;background:var(--deep);color:#fff;line-height:1.2;scroll-snap-align:start;cursor:pointer}
-#days b{display:block;font:700 26px/1.15 Antonio,Impact,sans-serif}
-#days small{font-size:13px;display:block}
-#days [aria-pressed=true]{background:var(--sun);color:#1d1210}
 .bulbs{height:16px;background:radial-gradient(circle,#ffe9a8 0 3px,var(--sun) 3.5px 4.5px,transparent 5px) center/20px 16px var(--deep)}
 main{background:var(--lit);min-height:60vh;padding-block:16px 40px}
 #f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -103,3 +95,8 @@ footer a.in{display:inline;padding:0}
 /* The film pop-up has no platform column, so it must not use the two-column day layout */
 #det.pl{display:block;border:0}
 .mini p.score{gap:4px 10px;font-size:14px}.mini .score b{font-size:14px}
+/* Date bar */
+#wk{padding-top:4px}#wk small{display:block}
+#wk #when{width:auto;height:auto;min-height:44px;border-radius:8px;background:none;padding:0 8px;font:700 clamp(21px,5.6vw,26px)/1.2 Antonio,Impact,sans-serif}
+#when::after{content:"";display:inline-block;width:8px;height:8px;margin:0 0 5px 10px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#opts h3{grid-column:1/-1;font-size:18px;padding-top:8px}

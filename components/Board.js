@@ -16,16 +16,6 @@ function Switch({ label, options, value, onChange, className = '' }) {
   );
 }
 
-/** Keeps the pressed button of a sideways strip in view. */
-function Strip({ id, label, at, children }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    const strip = ref.current, on = strip.querySelector('[aria-pressed=true]');
-    strip.scrollLeft = on ? on.offsetLeft - strip.offsetLeft - 16 : 0;
-  }, [at]);
-  return <nav id={id} aria-label={label} ref={ref}>{children}</nav>;
-}
-
 export default function Board({ films }) {
   // Dates and saved marks belong to the visitor, so the board draws once the browser is ready.
   const [today, setToday] = useState('');
@@ -75,9 +65,9 @@ export default function Board({ films }) {
     <div className="pl" key={where}><h3>{where}</h3>
       <ul>{list.filter((f) => f.where === where).map((f) => <FilmRow key={f.id} {...rowProps(f)} note={note?.(f)} />)}</ul>
     </div>));
-  const daySection = (d) => (
+  const daySection = (d, title) => (
     <section className="day" key={d}>
-      <h2>{fmt(d, LONG)}<span>{d === today ? 'New today' : d === addDays(today, 1) ? 'Tomorrow' : ''}</span></h2>
+      <h2>{typeof title === 'string' ? title : <>{fmt(d, wide ? { ...LONG, year: 'numeric' } : LONG)}<span>{d === today ? 'New today' : d === addDays(today, 1) ? 'Tomorrow' : ''}</span></>}</h2>
       {on(d).length ? groups(on(d)) : <p className="msg">Nothing listed for this day with these filters.</p>}
     </section>);
 
@@ -85,21 +75,20 @@ export default function Board({ films }) {
 
   const days = uniq([...Object.keys(byDay), today]).sort();
   const months = uniq([...films.map((f) => f.date.slice(0, 7)), today.slice(0, 7)]).sort();
-  const inMonth = days.filter((d) => d.startsWith(month));
-  const goMonth = (m) => { setMonth(m); setStart(today.startsWith(m) ? today : `${m}-01`); };
-  const changeView = (v) => { setView(v); setStart(today); setMonth(today.slice(0, 7)); setWeek(monday(today)); };
+  const goDay = (d) => { setStart(d); setMonth(d.slice(0, 7)); setWeek(monday(d)); };
+  const goMonth = (m) => goDay(today.startsWith(m) ? today : days.find((d) => d.startsWith(m)) || `${m}-01`);
+  const changeView = (v) => { setView(v); goDay(today); };
 
   function results() {
     if (!hits.length) return <p className="msg">{onlyMine && !saved.size ? 'Your list is empty. Tap Save on a film to add it.' : 'No matches with these filters.'}</p>;
-    return Object.keys(byDay).sort().reverse().map(daySection);
+    return Object.keys(byDay).sort().reverse().map((d) => daySection(d));
   }
   function dayView() {
     const recent = hits.filter((f) => f.date < today && f.date >= addDays(today, -7) && !watched.has(f.id))
       .sort((a, b) => b.date.localeCompare(a.date));
-    const show = start === today ? days.filter((d) => d >= today) : inMonth.filter((d) => d >= start);
-    if (!show.length) return <p className="msg">Nothing listed this month with these filters.</p>;
-    const list = show.map(daySection);
-    if (start === today && recent.length) list.splice(1, 0,
+    if (start !== today) return daySection(start, 'Releases');
+    const list = days.filter((d) => d >= today).map((d) => daySection(d, d === today ? 'New today' : undefined));
+    if (recent.length) list.splice(1, 0,
       <section className="day" key="recent"><h2>Also new this week<span>Out in the past 7 days</span></h2>
         {groups(recent, (f) => `Out since ${fmt(f.date, { weekday: 'short', day: 'numeric', month: 'short' })}`)}</section>);
     return list;
@@ -127,7 +116,7 @@ export default function Board({ films }) {
         {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <span className="h" key={d}>{d}</span>)}
         {dates.map((d, i) => (
           <button key={d} type="button" style={i ? undefined : { gridColumn: lead + 1 }} className={d === today ? 'now' : ''}
-            aria-pressed={d === picked} aria-label={`${fmt(d, LONG)}, ${on(d).length} releases`} disabled={!on(d).length && d !== today} onClick={() => setStart(d)}>
+            aria-pressed={d === picked} aria-label={`${fmt(d, LONG)}, ${on(d).length} releases`} disabled={!on(d).length && d !== today} onClick={() => goDay(d)}>
             <b>{i + 1}</b>{on(d).length > 0 && <em>{on(d).length}</em>}{on(d).slice(0, 2).map((f) => <small key={f.id}>{f.title}</small>)}
           </button>))}
       </div>
@@ -146,8 +135,17 @@ export default function Board({ films }) {
   function sheetBody() {
     if (sheet.film) {
       const f = films.find((x) => x.id === sheet.film);
-      return [`${f.where}, ${fmt(f.date, { weekday: 'short', day: 'numeric', month: 'short' })}`,
+      return [`${f.where}, ${fmt(f.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}`,
         <div id="det" className="pl" key="d"><ul><FilmRow {...rowProps(f)} /></ul></div>];
+    }
+    if (sheet.pick === 'month') {
+      const years = uniq(months.map((m) => m.slice(0, 4)));
+      return ['Pick a month', <div id="opts" key="m">{years.map((y) => [
+        <h3 key={y}>{y}</h3>,
+        ...months.filter((m) => m.startsWith(y)).map((m) => (
+          <button key={m} type="button" aria-pressed={m === month} onClick={() => { goMonth(m); setSheet(null); }}>
+            <span>{fmt(`${m}-01`, { month: 'long' })}</span><small>{hits.filter((f) => f.date.startsWith(m)).length}</small></button>)),
+      ])}</div>];
     }
     const k = sheet.pick, isApp = k === 'where', any = isApp ? '*' : '';
     const pool = films.filter((f) => matches(f, { ...filter, [k]: any })), count = {};
@@ -161,25 +159,37 @@ export default function Board({ films }) {
   }
   const [sheetTitle, sheetContent] = sheet ? sheetBody() : [];
 
+  // One date bar for every view: what is showing, arrows to move, and a tap on the date to pick a month.
+  const dm = { day: 'numeric', month: 'short' }, dmy = { ...dm, year: 'numeric' };
+  const before = days.filter((d) => d < start), after = days.filter((d) => d > start), at = months.indexOf(month);
+  const plural = (n) => `${n} ${n === 1 ? 'release' : 'releases'}`;
+  const bar = {
+    day: {
+      title: fmt(start, { weekday: 'short', ...dmy }), note: `${start === today ? 'Today: ' : ''}${plural(on(start).length)}`,
+      prev: before.length && (() => goDay(before.at(-1))), next: after.length && (() => goDay(after[0])), now: start === today, back: 'Go to today', unit: 'day with releases',
+    },
+    week: {
+      title: `${fmt(week, week.slice(0, 7) === weekEnd.slice(0, 7) ? { day: 'numeric' } : week.slice(0, 4) === weekEnd.slice(0, 4) ? dm : dmy)} – ${fmt(weekEnd, dmy)}`,
+      note: `${weekName}${inCinemas} in theatres, ${weekFilms.length - inCinemas} on OTT`,
+      prev: week > monday(firstDate) && (() => goDay(addDays(week, -7))), next: week < monday(lastDate) && (() => goDay(addDays(week, 7))), now: week === thisWeek, back: 'Go to this week', unit: 'week',
+    },
+    cal: {
+      title: fmt(`${month}-01`, { month: 'long', year: 'numeric' }), note: plural(hits.filter((f) => f.date.startsWith(month)).length),
+      prev: at > 0 && (() => goMonth(months[at - 1])), next: at < months.length - 1 && (() => goMonth(months[at + 1])), now: today.startsWith(month), back: 'Go to this month', unit: 'month',
+    },
+  }[view];
+
   const top = !wide && (<>
     <Switch label="View" className="view" options={VIEWS} value={view} onChange={changeView} />
-    {view === 'week' ? (
-      <div className="w" id="wk">
-        <button type="button" aria-label="Previous week" disabled={week <= monday(firstDate)} onClick={() => setWeek(addDays(week, -7))}>‹</button>
-        <div aria-live="polite">
-          <b>{week.slice(0, 7) === weekEnd.slice(0, 7) ? parse(week).getDate() : fmt(week, { day: 'numeric', month: 'long' })} – {fmt(weekEnd, { day: 'numeric', month: 'long' })}</b>
-          <small>{weekName}{inCinemas} in theatres, {weekFilms.length - inCinemas} on OTT</small>
-          {week !== thisWeek && <button type="button" id="now" onClick={() => setWeek(thisWeek)}>Go to this week</button>}
-        </div>
-        <button type="button" aria-label="Next week" disabled={week >= monday(lastDate)} onClick={() => setWeek(addDays(week, 7))}>›</button>
+    <div className="w" id="wk">
+      <button type="button" aria-label={`Previous ${bar.unit}`} disabled={!bar.prev} onClick={bar.prev || undefined}>‹</button>
+      <div>
+        <button type="button" id="when" aria-haspopup="dialog" onClick={() => setSheet({ pick: 'month' })}>{bar.title}</button>
+        <small aria-live="polite">{bar.note}</small>
+        {!bar.now && <button type="button" id="now" onClick={() => goDay(today)}>{bar.back}</button>}
       </div>
-    ) : <Strip id="months" label="Pick a month" at={`${month}${view}`}>
-      {months.map((m) => <button key={m} type="button" aria-pressed={m === month} onClick={() => goMonth(m)}>{fmt(`${m}-01`, { month: 'long' })}</button>)}
-    </Strip>}
-    {view === 'day' && <Strip id="days" label="Pick a day" at={`${month}${JSON.stringify(filter)}`}>
-      {inMonth.map((d) => <button key={d} type="button" aria-pressed={d === start} aria-label={`${fmt(d, LONG)}, ${on(d).length} releases`} onClick={() => setStart(d)}>
-        <small>{d === today ? 'Today' : fmt(d, { weekday: 'short' })}</small><b>{parse(d).getDate()}</b><small>{on(d).length} new</small></button>)}
-    </Strip>}
+      <button type="button" aria-label={`Next ${bar.unit}`} disabled={!bar.next} onClick={bar.next || undefined}>›</button>
+    </div>
   </>);
 
   return (
