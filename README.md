@@ -1,12 +1,12 @@
 # Movie release board
 
-New movies in India, day by day, in theatres and on OTT apps. Built with Next.js, with posters and ratings from TMDB (and IMDb scores through OMDb, if you add that key).
+New movies in India, day by day, in theatres and on OTT apps. Built with Next.js, with posters and ratings from TMDB (and IMDb, Rotten Tomatoes and Metacritic scores through OMDb, if you add that key).
 
 ## Put it online
 
 1. Create an empty GitHub repository and upload everything in this folder.
 2. In Netlify, choose **Add new project > Import an existing project** and pick the repository. The build settings come from `netlify.toml`.
-3. Before the first deploy, add the environment variable `TMDB_API_KEY`. Optional: `OMDB_API_KEY`, for IMDb scores.
+3. Before the first deploy, add the environment variable `TMDB_API_KEY`. Optional: `OMDB_API_KEY`, for IMDb, Rotten Tomatoes and Metacritic scores.
 4. Deploy. If you add or change a key later, deploy again.
 
 Never put a key in the code or in a variable that starts with `NEXT_PUBLIC_`, because visitors could read it.

@@ -44,13 +44,18 @@ const votes = (n) => `${n.toLocaleString('en-IN')} ${n === 1 ? 'vote' : 'votes'}
 
 export function Scores({ info, upcoming, short }) {
   if (!info || info.failed || info.setup) return null;
-  const list = [info.imdb && ['IMDb', info.imdb], info.tmdb && ['TMDB', info.tmdb]].filter(Boolean);
+  const list = [
+    info.imdb && ['IMDb', info.imdb.score.toFixed(1), votes(info.imdb.votes)],
+    info.tomatoes != null && ['Rotten Tomatoes', `${info.tomatoes}%`],
+    info.metacritic != null && ['Metacritic', `${info.metacritic}/100`],
+    info.tmdb && ['TMDB', info.tmdb.score.toFixed(1), votes(info.tmdb.votes)],
+  ].filter(Boolean);
   if (upcoming && !list.length) return null;
   if (!list.length) return short ? null : <p className="score">Not rated yet</p>;
   return (
     <p className="score">
-      {(short ? list.slice(0, 1) : list).map(([name, s]) => (
-        <span key={name}><b>{s.score.toFixed(1)}</b> {name}{short ? '' : ` (${votes(s.votes)})`}</span>
+      {(short ? list.slice(0, 1) : list).map(([name, value, count]) => (
+        <span key={name}><b>{value}</b> {name}{!short && count ? ` (${count})` : ''}</span>
       ))}
     </p>
   );
